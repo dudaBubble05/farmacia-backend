@@ -1,13 +1,11 @@
 import { DatabaseModel } from "./DatabaseModel.js";
 
-const database = new DatabaseModel().pool;
-
 export class Cliente {
   private idCliente?: number;  
   private nome: string;
   private cpf: string;
 
-  constructor( _nome: string, _cpf: string) {    
+  constructor(_nome: string, _cpf: string) {    
     this.nome = _nome;
     this.cpf = _cpf;
   }
@@ -22,43 +20,45 @@ export class Cliente {
   public setCpf(_cpf: string): void { this.cpf = _cpf; }
   public setNome(_nome: string): void { this.nome = _nome; }
 
+  // ========== READ ==========
   static async listarClientes(): Promise<Array<Cliente> | null> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
     try {
-      let listaDeClientes: Array<Cliente> = [];
+      await client.connect();
       const querySelectClientes = `SELECT * FROM cliente;`;
+      const respostaBD = await client.query(querySelectClientes);
 
-      const respostaBD = await database.query(querySelectClientes);
-
-      // Percorre cada linha retornada pela consulta
-      respostaBD.rows.forEach((clienteBD) => {
-        // Cria um novo objeto Cliente usando os dados da linha atual (nome, cpf, telefone)
-        const novoCliente: Cliente = new Cliente(
-          clienteBD.nome,
-          clienteBD.cpf
-        );
-
+      const listaDeClientes: Array<Cliente> = respostaBD.rows.map((clienteBD) => {
+        const novoCliente = new Cliente(clienteBD.nome, clienteBD.cpf);
         novoCliente.setIdCliente(clienteBD.id_cliente);
-        console.log(novoCliente);
-        listaDeClientes.push(novoCliente);
-
+        return novoCliente;
       });
 
       return listaDeClientes;
     } catch (error) {
       console.error(`Erro na consulta ao banco de dados. ${error}`);
       return null;
+    } finally {
+      await client.end();
     }
   }
 
-
-  // CREATE
+  // ========== CREATE ==========
   static async cadastrarCliente(cliente: Cliente): Promise<boolean> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
     try {
-      const queryInsertCliente = `INSERT INTO Cliente (nome, cpf)
-        VALUES ( $1, $2)      
-        RETURNING id_cliente;`;
-        
-      const result = await database.query(queryInsertCliente, [
+      await client.connect();
+      const queryInsertCliente = `
+        INSERT INTO cliente (nome, cpf)
+        VALUES ($1, $2)
+        RETURNING id_cliente;
+      `;
+
+      const result = await client.query(queryInsertCliente, [
         cliente.nome.toUpperCase(),
         cliente.cpf
       ]);
@@ -69,10 +69,32 @@ export class Cliente {
       }
 
       return false;
-
     } catch (error) {
       console.error(`Erro ao cadastrar cliente: ${error}`);
-      return false
+      return false;
+    } finally {
+      await client.end();
     }
   }
-} 
+
+  // ========== DELETE ==========
+  static async deletarCliente(idCliente: number): Promise<boolean> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
+    try {
+      await client.connect();
+
+      const queryDelete = `DELETE FROM cliente WHERE id_cliente = $1;`;
+      const result = await client.query(queryDelete, [idCliente]);
+
+      // rowCount indica quantas linhas foram afetadas
+      return (result?.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error(`Erro ao deletar cliente: ${error}`);
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
+}

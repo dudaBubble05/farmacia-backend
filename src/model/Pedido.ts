@@ -163,4 +163,31 @@ export class Pedido {
       return [];
     }
   }
+
+  /**
+   * Exclui um pedido e seus itens associados
+   */
+  static async deletarPedido(idVenda: number): Promise<boolean> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
+    try {
+      await client.connect();
+      await client.query("BEGIN");
+
+      await client.query("DELETE FROM item_pedido WHERE id_venda = $1", [idVenda]);
+      const resultado = await client.query("DELETE FROM pedido WHERE id_venda = $1", [idVenda]);
+
+      await client.query("COMMIT");
+
+      // Garante que rowCount existe e é um número
+      return (resultado?.rowCount ?? 0) > 0;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      console.error(`Erro ao deletar pedido: ${error}`);
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
 }

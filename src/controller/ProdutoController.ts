@@ -1,3 +1,4 @@
+import { Pedido } from "../model/Pedido.js";
 import { Produto } from "../model/Produto.js";
 import type { Request, Response } from "express";
 
@@ -68,6 +69,26 @@ class ProdutoController extends Produto {
             return res.status(500).json({ mensagem: "Erro ao atualizar produto." });
         }
     }
+
+    static async deletar(req: Request, res: Response): Promise<any> {
+    try {
+      const idProduto = Number(req.params.id);
+      if (isNaN(idProduto)) {
+        return res.status(400).json({ mensagem: "ID inválido." });
+      }
+
+      const ok = await Produto.deletarProduto(idProduto);
+
+      if (!ok) {
+        return res.status(404).json({ mensagem: "Produto não encontrado." });
+      }
+
+      return res.status(200).json({ mensagem: "Produto deletado com sucesso." });
+    } catch (error) {
+      console.error(`Erro ao deletar produto: ${error}`);
+      return res.status(500).json({ mensagem: "Erro ao deletar produto." });
+    }
+  }
 }
 
 export default ProdutoController;

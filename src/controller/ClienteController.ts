@@ -32,6 +32,27 @@ class ClienteController extends Cliente {
             return res.status(500).json({ mensagem: "Não foi possível inserir o cliente" });
         }
     }
+
+    static async deletar(req: Request, res: Response): Promise<any> {
+    try {
+      const idCliente = Number(req.params.id);
+      if (isNaN(idCliente)) {
+        return res.status(400).json({ mensagem: "ID inválido." });
+      }
+
+      const ok = await Cliente.deletarCliente(idCliente);
+
+      if (!ok) {
+        return res.status(404).json({ mensagem: "Cliente não encontrado." });
+      }
+
+      return res.status(200).json({ mensagem: "Cliente excluído com sucesso." });
+    } catch (error) {
+      console.error(`Erro ao deletar cliente: ${error}`);
+      return res.status(500).json({ mensagem: "Erro ao deletar cliente." });
+    }
+  }
+
 }
 
 export default ClienteController;

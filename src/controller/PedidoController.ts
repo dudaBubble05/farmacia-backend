@@ -71,6 +71,29 @@ class PedidoController extends Pedido {
       return res.status(500).json({ mensagem: "Erro ao listar itens do pedido." });
     }
   }
+
+   /**
+   * DELETE - Remove um pedido e seus itens
+   */
+  static async deletar(req: Request, res: Response): Promise<any> {
+    try {
+      const idVenda = Number(req.params.id);
+      if (isNaN(idVenda)) {
+        return res.status(400).json({ mensagem: "ID inválido." });
+      }
+
+      const ok = await Pedido.deletarPedido(idVenda);
+
+      if (!ok) {
+        return res.status(404).json({ mensagem: "Pedido não encontrado." });
+      }
+
+      return res.status(200).json({ mensagem: "Pedido excluído com sucesso." });
+    } catch (error) {
+      console.error(`Erro ao deletar pedido: ${error}`);
+      return res.status(500).json({ mensagem: "Erro ao deletar pedido." });
+    }
+  }
 }
 
 export default PedidoController;

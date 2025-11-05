@@ -220,4 +220,27 @@ export class Produto {
       return false;
     }
   }
+
+  static async deletarProduto(idProduto: number): Promise<boolean> {
+  try {
+    const query = `
+      DELETE FROM produto
+       WHERE id_produto = $1
+       RETURNING id_produto;
+    `;
+    const result = await database.query(query, [idProduto]);
+
+    if (result?.rows?.length > 0) {
+      console.log(`Produto deletado. ID: ${result.rows[0].id_produto}`);
+      return true;
+    }
+
+    console.warn(`Nenhum produto encontrado com o ID ${idProduto}.`);
+    return false;
+  } catch (error) {
+    console.error(`Erro ao deletar produto: ${error}`);
+    return false;
+  }
+}
+
 }

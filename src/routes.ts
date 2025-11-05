@@ -14,12 +14,16 @@ router.get("/api", (req: Request, res: Response) => {
 // CLIENTES  <= ADICIONE
 router.get("/clientes", ClienteController.todos);
 router.post("/clientes", ClienteController.novo);
+router.delete("/clientes/:id", ClienteController.deletar);
+
 
 //PRODUTOS
 router.get("/produtos", ProdutoController.todos);
 router.get("/produtos/alerta", ProdutoController.alerta);
 router.post("/produtos", ProdutoController.novo);
 router.put("/produtos/:idProduto", ProdutoController.atualizar);
+router.delete("/pedidos/:id", PedidoController.deletar);
+
 
 // ========================================================================
 // ROTAS DE PEDIDOS E ITENS DE PEDIDO

@@ -1,7 +1,4 @@
-// src/model/ItemPedido.ts
 import { DatabaseModel } from "./DatabaseModel.js";
-
-const database = new DatabaseModel().pool;
 
 export class ItemPedido {
   private idVenda: number;
@@ -28,43 +25,49 @@ export class ItemPedido {
   public setQtdProduto(v: number): void { this.qtdProduto = v; }
   public setPrecoUnit(v: number): void { this.precoUnit = v; }
 
-  // CREATE
+  // ========== CREATE ==========
   static async cadastrarItem(item: ItemPedido): Promise<boolean> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
     try {
+      await client.connect();
+
       const query = `
         INSERT INTO item_venda (id_venda, id_produto, qtd_produto, preco_unit)
         VALUES ($1, $2, $3, $4)
         RETURNING id_venda, id_produto;
       `;
-      const params = [
-        item.idVenda,
-        item.idProduto,
-        item.qtdProduto,
-        item.precoUnit
-      ];
-      const result = await database.query(query, params);
+      const params = [item.idVenda, item.idProduto, item.qtdProduto, item.precoUnit];
+      const result = await client.query(query, params);
 
-      if (result.rows.length > 0) {
-        console.log(
-          `Item incluído: venda=${result.rows[0].id_venda}, produto=${result.rows[0].id_produto}`
-        );
+      await client.end();
+
+      if (result.rows?.length > 0) {
+        console.log(`Item incluído: venda=${result.rows[0].id_venda}, produto=${result.rows[0].id_produto}`);
         return true;
       }
       return false;
     } catch (error) {
       console.error(`Erro ao cadastrar item do pedido: ${error}`);
+      try { await client.end(); } catch {}
       return false;
     }
   }
 
-  // LISTAR: itens por pedido (com descrição do produto)
+  // ========== READ ==========
   static async listarPorPedido(idVenda: number): Promise<Array<{
     idProduto: number;
     descricao: string;
     qtdProduto: number;
     precoUnit: number;
   }>> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
     try {
+      await client.connect();
+
       const query = `
         SELECT
           iv.id_produto  AS "idProduto",
@@ -76,21 +79,29 @@ export class ItemPedido {
         WHERE iv.id_venda = $1
         ORDER BY iv.id_produto;
       `;
-      const result = await database.query(query, [idVenda]);
+      const result = await client.query(query, [idVenda]);
+
+      await client.end();
       return result.rows as any;
     } catch (error) {
       console.error(`Erro ao listar itens do pedido: ${error}`);
+      try { await client.end(); } catch {}
       return [];
     }
   }
 
-  // UPDATE PARCIAL: qtdProduto e/ou precoUnit
+  // ========== UPDATE ==========
   static async atualizarItem(
     idVenda: number,
     idProduto: number,
     campos: Partial<{ qtdProduto: number; precoUnit: number; }>
   ): Promise<boolean> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
     try {
+      await client.connect();
+
       const sets: string[] = [];
       const params: any[] = [];
       let idx = 1;
@@ -106,6 +117,7 @@ export class ItemPedido {
 
       if (sets.length === 0) {
         console.warn("Nenhum campo para atualizar em ItemPedido.");
+        await client.end();
         return false;
       }
 
@@ -117,39 +129,46 @@ export class ItemPedido {
       `;
       params.push(idVenda, idProduto);
 
-      const result = await database.query(query, params);
-      if (result.rows.length > 0) {
-        console.log(
-          `Item atualizado: venda=${result.rows[0].id_venda}, produto=${result.rows[0].id_produto}`
-        );
+      const result = await client.query(query, params);
+      await client.end();
+
+      if (result.rows?.length > 0) {
+        console.log(`Item atualizado: venda=${result.rows[0].id_venda}, produto=${result.rows[0].id_produto}`);
         return true;
       }
       return false;
     } catch (error) {
       console.error(`Erro ao atualizar item do pedido: ${error}`);
+      try { await client.end(); } catch {}
       return false;
     }
   }
 
-  // DELETE
+  // ========== DELETE ==========
   static async removerItem(idVenda: number, idProduto: number): Promise<boolean> {
+    const db = new DatabaseModel();
+    const client = db["_client"];
+
     try {
+      await client.connect();
+
       const query = `
         DELETE FROM item_venda
-         WHERE id_venda = $1 AND id_produto = $2
-         RETURNING id_venda, id_produto;
+        WHERE id_venda = $1 AND id_produto = $2
+        RETURNING id_venda, id_produto;
       `;
-      const result = await database.query(query, [idVenda, idProduto]);
+      const result = await client.query(query, [idVenda, idProduto]);
 
-      if (result.rows.length > 0) {
-        console.log(
-          `Item removido: venda=${result.rows[0].id_venda}, produto=${result.rows[0].id_produto}`
-        );
+      await client.end();
+
+      if (result.rows?.length > 0) {
+        console.log(`Item removido: venda=${result.rows[0].id_venda}, produto=${result.rows[0].id_produto}`);
         return true;
       }
       return false;
     } catch (error) {
       console.error(`Erro ao remover item do pedido: ${error}`);
+      try { await client.end(); } catch {}
       return false;
     }
   }
